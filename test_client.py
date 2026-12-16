@@ -168,3 +168,14 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             await inbox.read_first(self.client, "12"),
             cases["downloadRaw"]["response"].encode(),
         )
+
+    async def test_redaction(self):
+        self.handler = lambda r: httpx.Response(500, json={"error": "private_body"})
+        with self.assertRaisesRegex(ApiError, "^http_error$"):
+            await self.client.usage()
+        self.handler = lambda r: httpx.Response(
+            200, json={**cases["getMessage"]["response"], "text": "private_body"}
+        )
+        self.assertNotIn(
+            "private_body", repr(await self.client.get_message("12", "34"))
+        )

@@ -95,7 +95,7 @@
           "hasAttachments": 1
         }
       ],
-      "next": "34",
+      "next": null,
       "requestId": "12345678-1234-4123-8123-123456789012"
     },
     "type": "application/json"
@@ -131,7 +131,7 @@
     "method": "GET",
     "path": "/inboxes/12/messages/34/raw",
     "status": 200,
-    "response": "Subject: Test\r\n\r\nTest",
+    "response": "From: sender@example.org\r\nSubject: Test\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"sample\"\r\n\r\n--sample\r\nContent-Type: text/plain\r\n\r\nTest\r\n--sample\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=\"sample.txt\"\r\n\r\nTest\r\n--sample--\r\n",
     "type": "message/rfc822"
   },
   "downloadAttachment": {

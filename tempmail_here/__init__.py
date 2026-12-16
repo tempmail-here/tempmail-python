@@ -9,11 +9,36 @@ from typing import Generic, Literal, Self, TypeVar
 from uuid import UUID
 
 import httpx
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 
 T = TypeVar("T")
 M = TypeVar("M", bound=BaseModel)
+
+
+_API_CODES = {
+    "invalid_request",
+    "invalid_cursor",
+    "invalid_domain",
+    "invalid_username",
+    "invalid_key",
+    "premium_required",
+    "insufficient_scope",
+    "not_found",
+    "inbox_not_found",
+    "message_not_found",
+    "attachment_not_found",
+    "download_unavailable",
+    "method_not_allowed",
+    "address_unavailable",
+    "mailbox_limit",
+    "rate_limited",
+    "quota_exhausted",
+    "premium_custom_limit",
+    "service_unavailable",
+    "domains_unavailable",
+    "storage_unavailable",
+}
 
 
 class Model(BaseModel):
@@ -46,7 +71,7 @@ class Domains(Receipt):
 
 class Inbox(Model):
     id: str
-    address: str
+    address: str = Field(repr=False)
     expires_at: str
     short: bool
 
@@ -62,8 +87,8 @@ class Page(Receipt, Generic[T]):
 
 class Mail(Model):
     id: str
-    sender: str | None
-    subject: str | None
+    sender: str | None = Field(repr=False)
+    subject: str | None = Field(repr=False)
     received_at: str
     raw_size: int | None
 
@@ -74,11 +99,11 @@ class Summary(Mail):
 
 class Attachment(Model):
     id: int
-    filename: str
+    filename: str = Field(repr=False)
 
 
 class Message(Mail, Receipt):
-    text: str | None
+    text: str | None = Field(repr=False)
     attachments: list[Attachment]
 
 
@@ -134,9 +159,7 @@ def _error(r: httpx.Response) -> ApiError:
     retry = r.headers.get("retry-after", "")
     rid = r.headers.get("x-request-id", "")
     return ApiError(
-        code
-        if isinstance(code, str) and re.fullmatch("[a-z_]{1,64}", code)
-        else "http_error",
+        code if isinstance(code, str) and code in _API_CODES else "http_error",
         r.status_code,
         int(retry) if re.fullmatch("[0-9]{1,10}", retry) else None,
         rid if re.fullmatch("[0-9a-fA-F-]{36}", rid) else None,
