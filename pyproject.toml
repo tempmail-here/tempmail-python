@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tempmail-here"
+version = "0.1.0"
+description = "Async TempMail.here client for Python"
+readme = "README.md"
+license = "MIT"
+authors = [{name="TempMail.here", email="support@tempmail.here"}]
+requires-python = ">=3.11"
+dependencies = ["httpx>=0.27,<1","pydantic>=2.7,<3"]
+
+[project.urls]
+Documentation = "https://tempmail.here/docs/"
+Repository = "https://github.com/tempmail-here/tempmail-python"
+
+[tool.setuptools]
+packages = ["tempmail_here"]
