@@ -1,0 +1,60 @@
+name: Publish reviewed distributions to PyPI
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish.yml]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Exact reviewed release tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'tempmail-here/tempmail-python' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the public release against reviewed hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.tag }}
+        run: |
+          set -eu
+          tag=v0.1.0
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            test "$REQUESTED" = "$tag"
+          fi
+          test "$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = false
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -D dist \
+            -p tempmail_here-0.1.0-py3-none-any.whl -p tempmail_here-0.1.0.tar.gz
+          cd dist
+          sha256sum --strict -c - <<'HASHES'
+          fe1c249699abe585659951712b3aebf0d8568d8e8ceeed3c506d56874b506487  tempmail_here-0.1.0-py3-none-any.whl
+          0b10770b270deb3a5e8bd2d639bed1ee3c72e2054fa5b7a1c9942c30fed80033  tempmail_here-0.1.0.tar.gz
+          HASHES
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reviewed-distributions
+          path: dist/
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reviewed-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
